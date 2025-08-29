@@ -1,0 +1,1037 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0, minimum-scale=1.0">
+    <title>Космический боец</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            -khtml-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: #000;
+            font-family: 'Arial', sans-serif;
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+            position: fixed;
+            touch-action: none;
+        }
+
+        .game-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            background: radial-gradient(ellipse at center, #1a1a2e 0%, #16213e 50%, #0f0f23 100%);
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+            background: transparent;
+            touch-action: none;
+        }
+
+        .ui {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            color: #fff;
+            z-index: 100;
+            font-size: 16px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
+        }
+
+        .ui div {
+            margin-bottom: 5px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 5px 10px;
+            border-radius: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            font-size: 14px;
+        }
+
+        .mobile-controls {
+            position: absolute;
+            bottom: 20px;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: end;
+            padding: 0 20px;
+            z-index: 100;
+        }
+
+        .joystick-container {
+            position: relative;
+            width: 100px;
+            height: 100px;
+        }
+
+        .joystick-base {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            position: absolute;
+            box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.5);
+        }
+
+        .joystick-knob {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(145deg, #4fc3f7, #29b6f6);
+            border: 2px solid rgba(255, 255, 255, 0.5);
+            position: absolute;
+            top: 30px;
+            left: 30px;
+            transition: all 0.1s ease;
+            box-shadow: 0 4px 15px rgba(79, 195, 247, 0.4);
+        }
+
+        .boost-btn {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: linear-gradient(145deg, #ff5722, #f4511e);
+            border: 3px solid rgba(255, 255, 255, 0.4);
+            color: white;
+            font-size: 12px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 6px 20px rgba(255, 87, 34, 0.4);
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.8);
+            transition: all 0.1s ease;
+        }
+
+        .boost-btn:active {
+            transform: scale(0.95);
+            box-shadow: 0 3px 10px rgba(255, 87, 34, 0.6);
+        }
+
+        .game-over {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.95);
+            color: #fff;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            border: 2px solid #4a90e2;
+            display: none;
+            z-index: 200;
+            max-width: 90vw;
+        }
+
+        .restart-btn {
+            background: linear-gradient(145deg, #4a90e2, #357abd);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 25px;
+            font-size: 18px;
+            font-weight: bold;
+            margin-top: 15px;
+            box-shadow: 0 4px 15px rgba(74, 144, 226, 0.4);
+            transition: all 0.2s;
+        }
+
+        .restart-btn:active {
+            transform: scale(0.95);
+        }
+
+        .start-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 300;
+            color: white;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .start-title {
+            font-size: 32px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
+            color: #4fc3f7;
+        }
+
+        .start-btn {
+            background: linear-gradient(145deg, #4fc3f7, #29b6f6);
+            color: white;
+            border: none;
+            padding: 20px 40px;
+            border-radius: 30px;
+            font-size: 20px;
+            font-weight: bold;
+            margin-top: 30px;
+            box-shadow: 0 6px 20px rgba(79, 195, 247, 0.4);
+            transition: all 0.2s;
+        }
+
+        .start-btn:active {
+            transform: scale(0.95);
+        }
+
+        .instructions {
+            margin-top: 30px;
+            font-size: 16px;
+            line-height: 1.6;
+            opacity: 0.8;
+        }
+
+        .health-bar {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            width: 100px;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 4px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .health-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #f44336, #ff9800, #4caf50);
+            transition: width 0.3s ease;
+            border-radius: 3px;
+        }
+
+        .fuel-bar {
+            position: absolute;
+            top: 30px;
+            right: 15px;
+            width: 100px;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 3px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .fuel-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #2196f3, #03dac6);
+            transition: width 0.3s ease;
+            border-radius: 2px;
+        }
+
+        .score-display {
+            position: absolute;
+            top: 50px;
+            right: 15px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 8px 12px;
+            border-radius: 15px;
+            color: white;
+            font-size: 14px;
+            font-weight: bold;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="game-container">
+        <canvas id="gameCanvas"></canvas>
+
+        <div class="start-screen" id="startScreen">
+            <div class="start-title">🚀 КОСМИЧЕСКИЙ БОЕЦ</div>
+            <div class="instructions">
+                Управляйте джойстиком слева<br>
+                Нажимайте BOOST для ускорения<br>
+                Собирайте кристаллы 💎<br>
+                Избегайте астероидов ☄️
+            </div>
+            <button class="start-btn" onclick="startGame()">НАЧАТЬ ИГРУ</button>
+        </div>
+
+        <div class="ui" id="gameUI" style="display: none;">
+            <div>🏆 <span id="score">0</span></div>
+            <div>💎 <span id="crystals">0</span></div>
+        </div>
+
+        <div class="health-bar" id="healthBar" style="display: none;">
+            <div class="health-fill" id="healthFill" style="width: 100%;"></div>
+        </div>
+
+        <div class="fuel-bar" id="fuelBar" style="display: none;">
+            <div class="fuel-fill" id="fuelFill" style="width: 100%;"></div>
+        </div>
+
+        <div class="score-display" id="scoreDisplay" style="display: none;">
+            Очки: <span id="mainScore">0</span>
+        </div>
+
+        <div class="mobile-controls" id="mobileControls" style="display: none;">
+            <div class="joystick-container" id="joystickContainer">
+                <div class="joystick-base"></div>
+                <div class="joystick-knob" id="joystickKnob"></div>
+            </div>
+
+            <button class="boost-btn" id="boostBtn">
+                🚀<br>BOOST
+            </button>
+        </div>
+
+        <div class="game-over" id="gameOver">
+            <h2>🎮 Игра окончена!</h2>
+            <p style="margin: 15px 0;">Ваш результат: <span id="finalScore">0</span> очков</p>
+            <p style="margin-bottom: 15px;">Собрано кристаллов: <span id="finalCrystals">0</span></p>
+            <button class="restart-btn" onclick="restartGame()">🔄 ИГРАТЬ СНОВА</button>
+        </div>
+    </div>
+
+    <script>
+        // Игровые переменные
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        let gameStarted = false;
+        let gameState = {
+            score: 0,
+            fuel: 100,
+            crystals: 0,
+            health: 100,
+            gameRunning: false,
+            particles: []
+        };
+
+        // Джойстик
+        let joystick = {
+            active: false,
+            startX: 0,
+            startY: 0,
+            currentX: 0,
+            currentY: 0,
+            deltaX: 0,
+            deltaY: 0,
+            maxDistance: 30
+        };
+
+        let boostActive = false;
+
+        // Адаптивный размер канваса
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        // Игрок
+        const player = {
+            x: 0,
+            y: 0,
+            vx: 0,
+            vy: 0,
+            angle: 0,
+            size: 12,
+            maxSpeed: 6,
+            thrust: 0.25,
+            friction: 0.96,
+            color: '#4fc3f7'
+        };
+
+        // Массивы объектов
+        let asteroids = [];
+        let crystals = [];
+        let stars = [];
+        let explosions = [];
+
+        // Создание звезд
+        function createStars() {
+            stars = [];
+            for (let i = 0; i < 150; i++) {
+                stars.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    size: Math.random() * 1.5 + 0.5,
+                    brightness: Math.random() * 0.8 + 0.2,
+                    twinkle: Math.random() * 0.02 + 0.01
+                });
+            }
+        }
+
+        // Создание астероида (появляются за экраном)
+        function createAsteroid() {
+            const side = Math.floor(Math.random() * 4);
+            let x, y;
+
+            switch (side) {
+                case 0: // сверху
+                    x = Math.random() * canvas.width;
+                    y = -60;
+                    break;
+                case 1: // справа
+                    x = canvas.width + 60;
+                    y = Math.random() * canvas.height;
+                    break;
+                case 2: // снизу
+                    x = Math.random() * canvas.width;
+                    y = canvas.height + 60;
+                    break;
+                case 3: // слева
+                    x = -60;
+                    y = Math.random() * canvas.height;
+                    break;
+            }
+
+            // Направление к игроку
+            const angle = Math.atan2(player.y - y, player.x - x) + (Math.random() - 0.5) * 0.8;
+            const speed = Math.random() * 1.5 + 0.8;
+
+            asteroids.push({
+                x: x,
+                y: y,
+                vx: Math.cos(angle) * speed,
+                vy: Math.sin(angle) * speed,
+                size: Math.random() * 15 + 10,
+                rotation: Math.random() * Math.PI * 2,
+                rotationSpeed: (Math.random() - 0.5) * 0.08,
+                color: ['#8d6e63', '#795548', '#6d4c41'][Math.floor(Math.random() * 3)]
+            });
+        }
+
+        // Создание кристалла
+        function createCrystal() {
+            crystals.push({
+                x: Math.random() * (canvas.width - 100) + 50,
+                y: Math.random() * (canvas.height - 200) + 100,
+                size: Math.random() * 8 + 6,
+                color: ['#e91e63', '#9c27b0', '#3f51b5', '#00bcd4', '#4caf50', '#ff9800'][Math.floor(Math.random() * 6)],
+                pulse: 0,
+                collected: false
+            });
+        }
+
+        // Создание взрыва
+        function createExplosion(x, y, size = 15) {
+            explosions.push({
+                x: x,
+                y: y,
+                particles: [],
+                life: 25
+            });
+
+            const explosion = explosions[explosions.length - 1];
+            for (let i = 0; i < size; i++) {
+                explosion.particles.push({
+                    x: x,
+                    y: y,
+                    vx: (Math.random() - 0.5) * 8,
+                    vy: (Math.random() - 0.5) * 8,
+                    life: 25,
+                    color: ['#ff5722', '#ff9800', '#ffc107'][Math.floor(Math.random() * 3)]
+                });
+            }
+        }
+
+        // Обработка джойстика
+        function setupJoystick() {
+            const container = document.getElementById('joystickContainer');
+            const knob = document.getElementById('joystickKnob');
+
+            function handleStart(e) {
+                e.preventDefault();
+                joystick.active = true;
+                const rect = container.getBoundingClientRect();
+                joystick.startX = rect.left + rect.width / 2;
+                joystick.startY = rect.top + rect.height / 2;
+
+                const touch = e.touches ? e.touches[0] : e;
+                joystick.currentX = touch.clientX;
+                joystick.currentY = touch.clientY;
+            }
+
+            function handleMove(e) {
+                if (!joystick.active) return;
+                e.preventDefault();
+
+                const touch = e.touches ? e.touches[0] : e;
+                joystick.currentX = touch.clientX;
+                joystick.currentY = touch.clientY;
+
+                const deltaX = joystick.currentX - joystick.startX;
+                const deltaY = joystick.currentY - joystick.startY;
+                const distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
+
+                if (distance <= joystick.maxDistance) {
+                    joystick.deltaX = deltaX;
+                    joystick.deltaY = deltaY;
+                } else {
+                    joystick.deltaX = (deltaX / distance) * joystick.maxDistance;
+                    joystick.deltaY = (deltaY / distance) * joystick.maxDistance;
+                }
+
+                knob.style.left = (30 + joystick.deltaX) + 'px';
+                knob.style.top = (30 + joystick.deltaY) + 'px';
+            }
+
+            function handleEnd(e) {
+                e.preventDefault();
+                joystick.active = false;
+                joystick.deltaX = 0;
+                joystick.deltaY = 0;
+                knob.style.left = '30px';
+                knob.style.top = '30px';
+            }
+
+            // Touch события
+            container.addEventListener('touchstart', handleStart, { passive: false });
+            container.addEventListener('touchmove', handleMove, { passive: false });
+            container.addEventListener('touchend', handleEnd, { passive: false });
+
+            // Mouse события для тестирования на ПК
+            container.addEventListener('mousedown', handleStart);
+            document.addEventListener('mousemove', handleMove);
+            document.addEventListener('mouseup', handleEnd);
+        }
+
+        // Обработка кнопки boost
+        function setupBoost() {
+            const boostBtn = document.getElementById('boostBtn');
+
+            boostBtn.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                boostActive = true;
+            }, { passive: false });
+
+            boostBtn.addEventListener('touchend', (e) => {
+                e.preventDefault();
+                boostActive = false;
+            }, { passive: false });
+
+            // Для тестирования на ПК
+            boostBtn.addEventListener('mousedown', (e) => {
+                e.preventDefault();
+                boostActive = true;
+            });
+
+            boostBtn.addEventListener('mouseup', (e) => {
+                e.preventDefault();
+                boostActive = false;
+            });
+        }
+
+        // Обновление игрока
+        function updatePlayer() {
+            if (!gameState.gameRunning) return;
+
+            // Управление джойстиком
+            const joystickForce = 0.015;
+            if (joystick.active && gameState.fuel > 0) {
+                player.vx += (joystick.deltaX / joystick.maxDistance) * player.thrust;
+                player.vy += (joystick.deltaY / joystick.maxDistance) * player.thrust;
+                gameState.fuel = Math.max(0, gameState.fuel - 0.15);
+
+                // Частицы двигателя
+                if (Math.random() < 0.7) {
+                    gameState.particles.push({
+                        x: player.x - (joystick.deltaX / joystick.maxDistance) * player.size,
+                        y: player.y - (joystick.deltaY / joystick.maxDistance) * player.size,
+                        vx: -(joystick.deltaX / joystick.maxDistance) * 4 + (Math.random() - 0.5) * 2,
+                        vy: -(joystick.deltaY / joystick.maxDistance) * 4 + (Math.random() - 0.5) * 2,
+                        life: 15,
+                        color: '#00bcd4'
+                    });
+                }
+            }
+
+            // Boost
+            if (boostActive && gameState.fuel > 0) {
+                const boostPower = 0.4;
+                if (joystick.active) {
+                    player.vx += (joystick.deltaX / joystick.maxDistance) * boostPower;
+                    player.vy += (joystick.deltaY / joystick.maxDistance) * boostPower;
+                } else {
+                    player.vy -= boostPower; // Движение вверх по умолчанию
+                }
+                gameState.fuel = Math.max(0, gameState.fuel - 0.8);
+
+                // Дополнительные частицы boost
+                for (let i = 0; i < 3; i++) {
+                    gameState.particles.push({
+                        x: player.x,
+                        y: player.y,
+                        vx: (Math.random() - 0.5) * 6,
+                        vy: (Math.random() - 0.5) * 6,
+                        life: 20,
+                        color: '#ff5722'
+                    });
+                }
+            }
+
+            // Физика
+            player.vx *= player.friction;
+            player.vy *= player.friction;
+
+            // Ограничение скорости
+            const speed = Math.sqrt(player.vx * player.vx + player.vy * player.vy);
+            if (speed > player.maxSpeed) {
+                player.vx = (player.vx / speed) * player.maxSpeed;
+                player.vy = (player.vy / speed) * player.maxSpeed;
+            }
+
+            // Позиция
+            player.x += player.vx;
+            player.y += player.vy;
+
+            // Границы экрана
+            if (player.x < -player.size) player.x = canvas.width + player.size;
+            if (player.x > canvas.width + player.size) player.x = -player.size;
+            if (player.y < -player.size) player.y = canvas.height + player.size;
+            if (player.y > canvas.height + player.size) player.y = -player.size;
+
+            // Угол поворота
+            if (joystick.active) {
+                player.angle = Math.atan2(joystick.deltaY, joystick.deltaX);
+            }
+
+            // Восстановление топлива
+            if (gameState.fuel < 100) {
+                gameState.fuel = Math.min(100, gameState.fuel + 0.08);
+            }
+        }
+
+        // Обновление астероидов
+        function updateAsteroids() {
+            for (let i = asteroids.length - 1; i >= 0; i--) {
+                const asteroid = asteroids[i];
+
+                asteroid.x += asteroid.vx;
+                asteroid.y += asteroid.vy;
+                asteroid.rotation += asteroid.rotationSpeed;
+
+                // Удаление за экраном
+                if (asteroid.x < -100 || asteroid.x > canvas.width + 100 ||
+                    asteroid.y < -100 || asteroid.y > canvas.height + 100) {
+                    asteroids.splice(i, 1);
+                    continue;
+                }
+
+                // Столкновение с игроком
+                const dx = asteroid.x - player.x;
+                const dy = asteroid.y - player.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+
+                if (distance < asteroid.size + player.size - 3) {
+                    gameState.health -= 25;
+                    createExplosion(asteroid.x, asteroid.y, 12);
+                    asteroids.splice(i, 1);
+
+                    // Эффект удара
+                    navigator.vibrate && navigator.vibrate(200);
+
+                    if (gameState.health <= 0) {
+                        gameOver();
+                    }
+                }
+            }
+        }
+
+        // Обновление кристаллов
+        function updateCrystals() {
+            for (let i = crystals.length - 1; i >= 0; i--) {
+                const crystal = crystals[i];
+                crystal.pulse += 0.1;
+
+                const dx = crystal.x - player.x;
+                const dy = crystal.y - player.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+
+                if (distance < crystal.size + player.size && !crystal.collected) {
+                    crystal.collected = true;
+                    gameState.crystals++;
+                    gameState.score += 150;
+
+                    // Эффект сбора
+                    navigator.vibrate && navigator.vibrate(100);
+
+                    for (let j = 0; j < 8; j++) {
+                        gameState.particles.push({
+                            x: crystal.x,
+                            y: crystal.y,
+                            vx: (Math.random() - 0.5) * 5,
+                            vy: (Math.random() - 0.5) * 5,
+                            life: 20,
+                            color: crystal.color
+                        });
+                    }
+
+                    crystals.splice(i, 1);
+                }
+            }
+        }
+
+        // Обновление частиц
+        function updateParticles() {
+            for (let i = gameState.particles.length - 1; i >= 0; i--) {
+                const particle = gameState.particles[i];
+
+                particle.x += particle.vx;
+                particle.y += particle.vy;
+                particle.vx *= 0.97;
+                particle.vy *= 0.97;
+                particle.life--;
+
+                if (particle.life <= 0) {
+                    gameState.particles.splice(i, 1);
+                }
+            }
+        }
+
+        // Обновление взрывов
+        function updateExplosions() {
+            for (let i = explosions.length - 1; i >= 0; i--) {
+                const explosion = explosions[i];
+                explosion.life--;
+
+                for (let j = explosion.particles.length - 1; j >= 0; j--) {
+                    const particle = explosion.particles[j];
+                    particle.x += particle.vx;
+                    particle.y += particle.vy;
+                    particle.vx *= 0.94;
+                    particle.vy *= 0.94;
+                    particle.life--;
+
+                    if (particle.life <= 0) {
+                        explosion.particles.splice(j, 1);
+                    }
+                }
+
+                if (explosion.life <= 0) {
+                    explosions.splice(i, 1);
+                }
+            }
+        }
+
+        // Отрисовка звезд
+        function drawStars() {
+            ctx.save();
+            for (const star of stars) {
+                star.brightness += star.twinkle * (Math.random() - 0.5);
+                star.brightness = Math.max(0.2, Math.min(1, star.brightness));
+
+                ctx.globalAlpha = star.brightness;
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(star.x, star.y, star.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.restore();
+        }
+
+        // Отрисовка игрока
+        function drawPlayer() {
+            ctx.save();
+            ctx.translate(player.x, player.y);
+            ctx.rotate(player.angle);
+
+            // Свечение
+            ctx.shadowColor = player.color;
+            ctx.shadowBlur = 15;
+
+            // Корпус
+            ctx.fillStyle = player.color;
+            ctx.beginPath();
+            ctx.moveTo(player.size, 0);
+            ctx.lineTo(-player.size * 0.6, -player.size * 0.4);
+            ctx.lineTo(-player.size * 0.2, 0);
+            ctx.lineTo(-player.size * 0.6, player.size * 0.4);
+            ctx.closePath();
+            ctx.fill();
+
+            // Обводка
+            ctx.shadowBlur = 0;
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        // Отрисовка астероидов
+        function drawAsteroids() {
+            for (const asteroid of asteroids) {
+                ctx.save();
+                ctx.translate(asteroid.x, asteroid.y);
+                ctx.rotate(asteroid.rotation);
+
+                ctx.fillStyle = asteroid.color;
+                ctx.strokeStyle = '#444';
+                ctx.lineWidth = 1;
+
+                ctx.beginPath();
+                for (let i = 0; i < 6; i++) {
+                    const angle = (i / 6) * Math.PI * 2;
+                    const radius = asteroid.size + Math.sin(angle * 2) * 3;
+                    const x = Math.cos(angle) * radius;
+                    const y = Math.sin(angle) * radius;
+
+                    if (i === 0) {
+                        ctx.moveTo(x, y);
+                    } else {
+                        ctx.lineTo(x, y);
+                    }
+                }
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.restore();
+            }
+        }
+
+        // Отрисовка кристаллов
+        function drawCrystals() {
+            for (const crystal of crystals) {
+                if (crystal.collected) continue;
+
+                ctx.save();
+                ctx.translate(crystal.x, crystal.y);
+
+                const pulseSize = crystal.size + Math.sin(crystal.pulse) * 2;
+
+                ctx.fillStyle = crystal.color;
+                ctx.shadowColor = crystal.color;
+                ctx.shadowBlur = 10;
+
+                ctx.beginPath();
+                for (let i = 0; i < 8; i++) {
+                    const angle = (i / 8) * Math.PI * 2;
+                    const radius = i % 2 === 0 ? pulseSize : pulseSize * 0.6;
+                    const x = Math.cos(angle) * radius;
+                    const y = Math.sin(angle) * radius;
+
+                    if (i === 0) {
+                        ctx.moveTo(x, y);
+                    } else {
+                        ctx.lineTo(x, y);
+                    }
+                }
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.restore();
+            }
+        }
+
+        // Отрисовка частиц
+        function drawParticles() {
+            for (const particle of gameState.particles) {
+                ctx.save();
+                ctx.globalAlpha = particle.life / 20;
+                ctx.fillStyle = particle.color;
+                ctx.shadowColor = particle.color;
+                ctx.shadowBlur = 5;
+                ctx.beginPath();
+                ctx.arc(particle.x, particle.y, 2, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        // Отрисовка взрывов
+        function drawExplosions() {
+            for (const explosion of explosions) {
+                for (const particle of explosion.particles) {
+                    ctx.save();
+                    ctx.globalAlpha = particle.life / 25;
+                    ctx.fillStyle = particle.color;
+                    ctx.shadowColor = particle.color;
+                    ctx.shadowBlur = 8;
+                    ctx.beginPath();
+                    ctx.arc(particle.x, particle.y, 3, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                }
+            }
+        }
+
+        // Обновление UI
+        function updateUI() {
+            document.getElementById('score').textContent = gameState.score;
+            document.getElementById('crystals').textContent = gameState.crystals;
+            document.getElementById('mainScore').textContent = gameState.score;
+
+            // Полоски здоровья и топлива
+            document.getElementById('healthFill').style.width = Math.max(0, gameState.health) + '%';
+            document.getElementById('fuelFill').style.width = Math.max(0, gameState.fuel) + '%';
+        }
+
+        // Запуск игры
+        function startGame() {
+            gameStarted = true;
+            gameState.gameRunning = true;
+
+            // Скрыть стартовый экран
+            document.getElementById('startScreen').style.display = 'none';
+
+            // Показать игровые элементы
+            document.getElementById('gameUI').style.display = 'block';
+            document.getElementById('mobileControls').style.display = 'flex';
+            document.getElementById('healthBar').style.display = 'block';
+            document.getElementById('fuelBar').style.display = 'block';
+            document.getElementById('scoreDisplay').style.display = 'block';
+
+            // Инициализация игрока
+            player.x = canvas.width / 2;
+            player.y = canvas.height - 100;
+
+            createStars();
+
+            // Создание начальных кристаллов
+            for (let i = 0; i < 3; i++) {
+                createCrystal();
+            }
+
+            gameLoop();
+        }
+
+        // Окончание игры
+        function gameOver() {
+            gameState.gameRunning = false;
+            document.getElementById('finalScore').textContent = gameState.score;
+            document.getElementById('finalCrystals').textContent = gameState.crystals;
+            document.getElementById('gameOver').style.display = 'block';
+
+            // Вибрация при проигрыше
+            navigator.vibrate && navigator.vibrate([200, 100, 200]);
+        }
+
+        // Перезапуск игры
+        function restartGame() {
+            gameState = {
+                score: 0,
+                fuel: 100,
+                crystals: 0,
+                health: 100,
+                gameRunning: true,
+                particles: []
+            };
+
+            player.x = canvas.width / 2;
+            player.y = canvas.height - 100;
+            player.vx = 0;
+            player.vy = 0;
+            player.angle = 0;
+
+            asteroids = [];
+            crystals = [];
+            explosions = [];
+
+            document.getElementById('gameOver').style.display = 'none';
+
+            // Создание начальных объектов
+            createStars();
+            for (let i = 0; i < 3; i++) {
+                createCrystal();
+            }
+
+            gameLoop();
+        }
+
+        // Основной игровой цикл
+        let lastAsteroidSpawn = 0;
+        let lastCrystalSpawn = 0;
+
+        function gameLoop() {
+            if (!gameState.gameRunning) return;
+
+            // Очистка
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Обновления
+            updatePlayer();
+            updateAsteroids();
+            updateCrystals();
+            updateParticles();
+            updateExplosions();
+
+            // Спавн астероидов (чаще для мобильной версии)
+            const currentTime = Date.now();
+            if (currentTime - lastAsteroidSpawn > 1800 - Math.min(gameState.score / 15, 1200)) {
+                createAsteroid();
+                lastAsteroidSpawn = currentTime;
+            }
+
+            // Спавн кристаллов
+            if (currentTime - lastCrystalSpawn > 4000 && crystals.length < 4) {
+                createCrystal();
+                lastCrystalSpawn = currentTime;
+            }
+
+            // Отрисовка
+            drawStars();
+            drawCrystals();
+            drawAsteroids();
+            drawPlayer();
+            drawParticles();
+            drawExplosions();
+
+            // Очки за выживание
+            gameState.score += 2;
+
+            // Обновление UI
+            updateUI();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Инициализация при загрузке
+        window.addEventListener('load', () => {
+            setupJoystick();
+            setupBoost();
+            createStars();
+        });
+
+        // Предотвращение зума и скролла
+        document.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+        }, { passive: false });
+
+        document.addEventListener('gesturestart', (e) => {
+            e.preventDefault();
+        });
+
+        document.addEventListener('gesturechange', (e) => {
+            e.preventDefault();
+        });
+
+        document.addEventListener('gestureend', (e) => {
+            e.preventDefault();
+        });
+    </script>
+</body>
+
+</html>
